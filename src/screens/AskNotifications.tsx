@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { enablePush, pushUndecided } from '../push.ts';
 import { message } from '../ui.tsx';
+import { installed } from './InstallBanner.tsx';
 
 const KEY = 'gymtega.notificacoes-adiadas';
 
@@ -10,9 +11,10 @@ export const askAgainAfterLogin = () => localStorage.removeItem(KEY);
 /**
  * Pede para ativar as notificações logo depois do login, enquanto a pessoa não respondeu ao navegador.
  * Precisa de um toque: sem ele o iPhone (e vários navegadores) ignora ou esconde o pedido.
+ * Só no app instalado: no navegador quem aparece é o convite para instalar.
  */
 export function AskNotifications() {
-  const [open, setOpen] = useState(() => pushUndecided() && !localStorage.getItem(KEY));
+  const [open, setOpen] = useState(() => installed() && pushUndecided() && !localStorage.getItem(KEY));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 

@@ -20,7 +20,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 /** Aberto como app (na tela inicial), não no navegador. */
-const installed = () =>
+export const installed = () =>
   matchMedia('(display-mode: standalone)').matches ||
   matchMedia('(display-mode: fullscreen)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
