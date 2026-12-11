@@ -88,7 +88,7 @@ h2.day {
   padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
 }
 /* feed de uma pessoa: a barra fica no topo e os dias grudam logo abaixo dela */
-.person { --bar: calc(64px + env(safe-area-inset-top)); }
+.person-feed { --bar: calc(64px + env(safe-area-inset-top)); }
 .person-bar {
   position: sticky; top: 0; z-index: 2; height: var(--bar); box-sizing: border-box;
   margin: calc(-40px - env(safe-area-inset-top)) -16px -4px;
@@ -96,7 +96,7 @@ h2.day {
 }
 .person-bar h1 { font-size: 18px; line-height: 1.2; }
 .person-bar .back { background: none; font-size: 32px; line-height: 1; padding: 0 10px; color: var(--highlight); }
-.person h2.day { top: var(--bar); padding-top: 8px; }
+.person-feed h2.day { top: var(--bar); padding-top: 8px; }
 button.who {
   display: flex; align-items: center; gap: 8px; background: none; padding: 0; min-height: 0; color: inherit; text-align: left;
 }

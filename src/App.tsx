@@ -193,7 +193,7 @@ export function App() {
         <InstallBanner />
         {/* a key refaz o elemento a cada aba, o que dispara a animação */}
         {person && (
-          <div key={`pessoa-${person}`} className="page person">
+          <div key={`pessoa-${person}`} className="page person-feed">
             <Feed data={data} onChange={reload} person={person} onBack={closePerson} />
           </div>
         )}
