@@ -250,3 +250,4 @@ article .row button.talk .icon { width: 20px; height: 20px; }
 .sheet.comments form input { flex: 1; border-radius: 999px; padding: 10px 16px; min-height: 40px; }
 .sheet.comments form button { background: none; color: var(--highlight); padding: 6px; min-height: 0; display: inline-flex; }
 .sheet.comments .avatar { background: var(--card); }
+.stack { display: flex; flex-direction: column; gap: 12px; }

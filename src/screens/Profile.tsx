@@ -11,7 +11,7 @@ import { Notifications } from './Notifications.tsx';
 const builtAt = new Date(import.meta.env.VITE_BUILT_AT);
 const version = `${import.meta.env.VITE_COMMIT} · ${builtAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`;
 
-export type Section = 'rules' | 'season' | 'approvals';
+export type Section = 'rules' | 'season' | 'approvals' | 'password';
 
 type Props = { data: Data; season: Season | undefined; onOpen: (section: Section) => void; onChange: () => Promise<void> };
 
@@ -82,6 +82,7 @@ export function Profile({ data, season, onOpen, onChange }: Props) {
           Novos participantes{data.pending.length ? ` (${data.pending.length})` : ''} <span>›</span>
         </button>
       )}
+      <button className="item" onClick={() => onOpen('password')}>Trocar senha <span>›</span></button>
       <button
         className="link"
         onClick={() => run(async () => {

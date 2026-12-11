@@ -1,6 +1,7 @@
 // Modo demonstração: tudo fica só neste navegador. Serve para testar sem o Supabase.
 import { annulment, today, votingOpen } from '../scoring.ts';
 import type { Checkin, Comment, Data, FeedCursor, Member, Season } from '../types.ts';
+import { readPasswordLink } from './link.ts';
 import type { Backend } from './types.ts';
 
 type Stored = {
@@ -76,6 +77,11 @@ export function demoBackend(): Backend {
 
   return {
     demo: true,
+    passwordLink: readPasswordLink(),
+    async sendPasswordReset() {},
+    async updatePassword(password) {
+      if (password.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
+    },
     async isSignedIn() {
       return read().meId !== null;
     },

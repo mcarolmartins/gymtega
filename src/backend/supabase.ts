@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Checkin, Comment, Data, FeedCursor } from '../types.ts';
+import { readPasswordLink } from './link.ts';
 import type { Backend } from './types.ts';
 
 const PAGE = 1000;
@@ -7,16 +8,29 @@ const PAGE = 1000;
 const messages: Record<string, string> = {
   'Invalid login credentials': 'E-mail ou senha incorretos.',
   'User already registered': 'Esse e-mail já tem conta. Toque em "Já tenho conta".',
+  'New password should be different from the old password.': 'A senha nova precisa ser diferente da antiga.',
+  'Password should be at least 6 characters.': 'A senha precisa ter pelo menos 6 caracteres.',
+  'Email rate limit exceeded': 'Muitos pedidos de e-mail agora. Tente de novo daqui a pouco.',
+  'Auth session missing!': 'O link expirou. Peça outro em "Esqueci minha senha".',
 };
+
+const translate = (text: string) =>
+  messages[text] ??
+  (/not authorized/i.test(text) ? 'O envio de e-mail ainda não está ligado. Fale com a admin.' : null) ??
+  (/only request this after (\d+) seconds/.test(text)
+    ? `Espere ${/(\d+) seconds/.exec(text)![1]} segundos para pedir de novo.`
+    : text);
 
 type Result = { data?: unknown; error: { message: string } | null };
 
 function check<R extends Result>(result: R): R['data'] {
-  if (result.error) throw new Error(messages[result.error.message] ?? result.error.message);
+  if (result.error) throw new Error(translate(result.error.message));
   return result.data;
 }
 
 export function supabaseBackend(url: string, key: string): Backend {
+  // lido antes de o Supabase limpar o endereço
+  const passwordLink = readPasswordLink();
   const db = createClient(url, key);
 
   const myId = async () => {
@@ -87,6 +101,14 @@ export function supabaseBackend(url: string, key: string): Backend {
 
   return {
     demo: false,
+    passwordLink,
+    async sendPasswordReset(email) {
+      const redirectTo = window.location.origin + window.location.pathname;
+      check(await db.auth.resetPasswordForEmail(email, { redirectTo }));
+    },
+    async updatePassword(password) {
+      check(await db.auth.updateUser({ password }));
+    },
     async isSignedIn() {
       const { data, error } = await db.auth.getSession();
       check({ error });

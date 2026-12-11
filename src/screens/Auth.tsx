@@ -4,10 +4,19 @@ import { backend } from '../backend/index.ts';
 import { toJpeg } from '../image.ts';
 import { message } from '../ui.tsx';
 
+type Mode = 'login' | 'create' | 'forgot' | 'sent';
+
 export function Auth({ onDone }: { onDone: () => void }) {
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>('login');
+  const creating = mode === 'create';
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    backend.passwordLink === 'expired' ? 'Esse link expirou ou já foi usado. Peça outro em "Esqueci minha senha".' : '',
+  );
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    setError('');
+  };
   const [avatar, setAvatar] = useState<Blob | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -19,6 +28,11 @@ export function Auth({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError('');
     try {
+      if (mode === 'forgot') {
+        await backend.sendPasswordReset(email);
+        setBusy(false);
+        return setMode('sent');
+      }
       if (creating) await backend.signUp(email, password, name, avatar);
       else await backend.signIn(email, password);
       onDone();
@@ -46,6 +60,17 @@ export function Auth({ onDone }: { onDone: () => void }) {
       </header>
       {backend.demo && <p className="banner">Modo demonstração: use um e-mail e uma senha inventados.</p>}
       <InstallBanner />
+      {mode === 'sent' ? (
+        <section className="stack">
+          <h2>Confira seu e-mail</h2>
+          <p className="muted">Se esse e-mail tiver conta, mandamos um link para criar uma senha nova. Olhe também o spam.</p>
+          <button className="link" onClick={() => switchTo('login')}>Voltar para o login</button>
+        </section>
+      ) : (
+      <>
+      {mode === 'forgot' && (
+        <p className="muted">Digite o e-mail da sua conta e mandamos um link para criar uma senha nova.</p>
+      )}
       <form onSubmit={submit}>
         {creating && (
           <>
@@ -57,7 +82,7 @@ export function Auth({ onDone }: { onDone: () => void }) {
           </>
         )}
         <input name="email" type="email" placeholder="E-mail" aria-label="E-mail" autoComplete="email" required />
-        <input
+        {mode !== 'forgot' && <input
           name="password"
           type="password"
           placeholder={creating ? 'Senha (mínimo 6 caracteres)' : 'Senha'}
@@ -65,13 +90,18 @@ export function Auth({ onDone }: { onDone: () => void }) {
           autoComplete={creating ? 'new-password' : 'current-password'}
           minLength={6}
           required
-        />
+        />}
         {error && <p className="error">{error}</p>}
-        <button className="primary" disabled={busy}>{creating ? 'Criar conta' : 'Entrar'}</button>
+        <button className="primary" disabled={busy}>
+          {mode === 'forgot' ? (busy ? 'Enviando…' : 'Enviar link') : creating ? 'Criar conta' : 'Entrar'}
+        </button>
       </form>
-      <button className="link" onClick={() => { setCreating(!creating); setError(''); }}>
-        {creating ? 'Já tenho conta' : 'Criar conta'}
+      {mode === 'login' && <button className="link" onClick={() => switchTo('forgot')}>Esqueci minha senha</button>}
+      <button className="link" onClick={() => switchTo(mode === 'login' ? 'create' : 'login')}>
+        {mode === 'login' ? 'Criar conta' : mode === 'create' ? 'Já tenho conta' : 'Voltar para o login'}
       </button>
+      </>
+      )}
     </main>
   );
 }

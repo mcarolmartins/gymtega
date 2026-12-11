@@ -1,9 +1,14 @@
 import type { Checkin, Comment, Data, FeedCursor } from '../types.ts';
+import type { PasswordLink } from './link.ts';
 
 export type NewCheckin = { seasonId: number; activity: string; caption: string; photo: Blob };
 
 export type Backend = {
   demo: boolean;
+  /** como o app foi aberto: normal, pelo link de nova senha, ou por um link vencido */
+  passwordLink: PasswordLink;
+  sendPasswordReset(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
   isSignedIn(): Promise<boolean>;
   signUp(email: string, password: string, name: string, avatar: Blob | null): Promise<void>;
   signIn(email: string, password: string): Promise<void>;

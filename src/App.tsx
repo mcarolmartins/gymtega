@@ -8,7 +8,9 @@ import { Feed } from './screens/Feed.tsx';
 import { InstallBanner } from './screens/InstallBanner.tsx';
 import { AskNotifications, askAgainAfterLogin } from './screens/AskNotifications.tsx';
 import { Profile, type Section } from './screens/Profile.tsx';
+import { NewPassword } from './screens/NewPassword.tsx';
 import { Rules } from './screens/Rules.tsx';
+import { clearPasswordLink } from './backend/link.ts';
 import { Season } from './screens/Season.tsx';
 import { Skeleton } from './screens/Skeleton.tsx';
 import { Table } from './screens/Table.tsx';
@@ -69,6 +71,12 @@ export function App() {
       // sem armazenamento: só não lembra a tela
     }
   }, [tab, section]);
+  const [recovering, setRecovering] = useState(backend.passwordLink === 'recovering');
+
+  // link vencido: a mensagem já foi lida pelo login, o endereço pode ser limpo
+  useEffect(() => {
+    if (backend.passwordLink === 'expired') clearPasswordLink();
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -170,6 +178,14 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
+  if (recovering && signedIn) {
+    return (
+      <main>
+        <NewPassword fromEmail onDone={() => { clearPasswordLink(); setRecovering(false); }} />
+      </main>
+    );
+  }
+
   if (signedIn === false) return <Auth onDone={() => { askAgainAfterLogin(); setTab('table'); setSection(null); void reload(); }} />;
 
   if (data?.waiting) return <Waiting onCheck={reload} />;
@@ -218,6 +234,7 @@ export function App() {
               {section === 'rules' && <Rules />}
               {section === 'season' && <Season data={data} onChange={reload} />}
               {section === 'approvals' && <Approvals data={data} onChange={reload} />}
+              {section === 'password' && <NewPassword fromEmail={false} onDone={() => open(null)} />}
             </>
           )}
         </div>
