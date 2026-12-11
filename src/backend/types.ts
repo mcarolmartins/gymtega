@@ -18,6 +18,8 @@ export type Backend = {
   photoUrls(paths: string[]): Promise<Record<string, string>>;
   createCheckin(input: NewCheckin): Promise<void>;
   vote(checkinId: number, value: 1 | -1 | 0): Promise<void>;
+  /** Apaga um check-in da própria pessoa, com os votos e a foto. */
+  deleteCheckin(checkinId: number): Promise<void>;
   closeSeason(): Promise<void>;
   openSeason(): Promise<void>;
   approveMember(userId: string): Promise<void>;

@@ -152,6 +152,15 @@ export function supabaseBackend(url: string, key: string): Backend {
     async vote(checkinId, value) {
       check(await db.rpc('vote', { p_checkin: checkinId, p_value: value }));
     },
+    async deleteCheckin(checkinId) {
+      // os votos saem junto (on delete cascade); o RLS só deixa apagar os próprios
+      const deleted = check(
+        await db.from('checkins').delete().eq('id', checkinId).eq('user_id', await myId()).select('photo_path'),
+      ) as { photo_path: string }[] | null;
+      if (!deleted?.length) throw new Error('Não deu para apagar esse check-in.');
+      // a foto sai depois; se falhar, o check-in já sumiu e só sobra o arquivo
+      await db.storage.from('photos').remove(deleted.map((d) => d.photo_path));
+    },
     async updateProfile({ name, avatar }) {
       const changes = { ...(name && { name }), ...(avatar && { avatar_path: await upload(avatar) }) };
       check(await db.from('profiles').update(changes).eq('id', await myId()));

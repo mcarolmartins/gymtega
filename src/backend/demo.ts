@@ -143,6 +143,14 @@ export function demoBackend(): Backend {
       if (value === -1) c.dislikes.push(s.meId!);
       write(s);
     },
+    async deleteCheckin(checkinId) {
+      const s = read();
+      const c = s.checkins.find((x) => x.id === checkinId);
+      if (!c || c.userId !== s.meId) throw new Error('Não deu para apagar esse check-in.');
+      s.checkins = s.checkins.filter((x) => x.id !== checkinId);
+      delete s.photos[c.photoPath];
+      write(s);
+    },
     async updateProfile({ name, avatar }) {
       const url = avatar ? await toDataUrl(avatar) : null;
       const s = read();

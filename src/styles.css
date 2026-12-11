@@ -73,6 +73,11 @@ form, .auth { display: flex; flex-direction: column; gap: 12px; }
 section, article { background: var(--card); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 article header { display: flex; align-items: center; gap: 8px; }
 article header .muted { margin-left: auto; }
+article header button.trash {
+  background: none; color: var(--muted); padding: 4px; min-height: 0; margin: -4px -4px -4px 0; display: inline-flex;
+}
+article header button.trash .icon { width: 18px; height: 18px; }
+.ask .sheet button.danger { border-radius: 999px; }
 /* abaixo do dia preso no topo */
 article { scroll-margin-top: calc(56px + env(safe-area-inset-top)); }
 article.focused { animation: focused 2s ease-out; }

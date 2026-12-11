@@ -2,6 +2,7 @@ const shapes = {
   table: 'M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 15.5c1-1.5 3-1 2.5.5L3.5 20H6.5',
   feed: 'M5.5 5h3v14h-3zM15.5 5h3v14h-3zM8.5 12h7M2.5 8h3v8h-3zM18.5 8h3v8h-3zM1 12h1.5M21.5 12H23',
   checkin: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   profile: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V21',
 };
 
