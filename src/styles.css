@@ -225,8 +225,12 @@ article .row button.talk .icon { width: 20px; height: 20px; }
 .ask .sheet.comments {
   text-align: left; gap: 8px; padding-top: 8px; height: min(80dvh, 640px); box-sizing: border-box;
 }
-.sheet.comments .grip { width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: 0.5; align-self: center; }
-.sheet.comments h1 { font-size: 16px; text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--card); margin: 0 -16px; }
+.sheet.comments .handle {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin: -8px -16px 0; padding: 10px 16px 10px;
+  border-bottom: 1px solid var(--card); touch-action: none; cursor: grab; user-select: none;
+}
+.sheet.comments .grip { width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: 0.5; }
+.sheet.comments h1 { font-size: 16px; }
 .sheet.comments ol {
   list-style: none; padding: 4px 0; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 16px;

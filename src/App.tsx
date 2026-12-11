@@ -95,7 +95,8 @@ export function App() {
 
   // o voltar do celular também fecha o feed da pessoa
   useEffect(() => {
-    const onPop = () => setPerson(null);
+    // a gaveta de comentários também usa o histórico: o feed da pessoa segue aberto se ainda estiver nele
+    const onPop = () => setPerson(history.state?.person ?? null);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);

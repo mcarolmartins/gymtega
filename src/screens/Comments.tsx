@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { backend } from '../backend/index.ts';
 import type { Checkin, Comment, Data } from '../types.ts';
 import { Icon } from '../icons.tsx';
@@ -39,17 +39,75 @@ export function Comments({ data, post, onClose, onCount }: Props) {
     );
   }, [post.id]);
 
+  const sheet = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
+
+  /** Desce a gaveta (de onde ela estiver) e só então tira da tela. */
+  const slideOut = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    const s = sheet.current;
+    const b = backdrop.current;
+    if (!s || !b || matchMedia('(prefers-reduced-motion: reduce)').matches) return onClose();
+    s.style.transition = 'transform 0.22s ease-in';
+    s.style.transform = 'translateY(100%)';
+    b.style.transition = 'background-color 0.22s ease-in';
+    b.style.backgroundColor = 'transparent';
+    setTimeout(onClose, 220);
+  };
+
+  // a gaveta ocupa um passo do histórico: o voltar do celular fecha ela, não o app
+  const close = () => (history.state?.comments ? history.back() : slideOut());
+  useEffect(() => {
+    if (!history.state?.comments) history.pushState({ ...history.state, comments: post.id }, '');
+    const onPop = () => !history.state?.comments && slideOut();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // sem rolar a página de trás enquanto a gaveta está aberta
   useEffect(() => {
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', esc);
     return () => {
       document.body.style.overflow = before;
       window.removeEventListener('keydown', esc);
     };
   }, []);
+
+  // puxar pelo topo para baixo fecha; soltar antes da metade do caminho volta
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
+  const onDown = (e: ReactPointerEvent) => {
+    if (leaving.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, t: e.timeStamp, dy: 0 };
+    if (sheet.current) sheet.current.style.transition = 'none';
+  };
+  const onMove = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    const s = sheet.current;
+    if (!d || !s) return;
+    d.dy = Math.max(0, e.clientY - d.y);
+    s.style.transform = `translateY(${d.dy}px)`;
+    if (backdrop.current) {
+      const fade = 1 - Math.min(1, d.dy / s.offsetHeight);
+      backdrop.current.style.backgroundColor = `rgb(0 0 0 / ${0.55 * fade})`;
+    }
+  };
+  const onUp = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    const s = sheet.current;
+    drag.current = null;
+    if (!d || !s) return;
+    const speed = d.dy / Math.max(1, e.timeStamp - d.t);
+    if (d.dy > s.offsetHeight / 3 || (d.dy > 30 && speed > 0.5)) return close();
+    s.style.transition = 'transform 0.2s ease-out';
+    s.style.transform = '';
+    if (backdrop.current) backdrop.current.style.backgroundColor = '';
+  };
 
   const scrollToEnd = () => requestAnimationFrame(() => list.current?.lastElementChild?.scrollIntoView({ block: 'end' }));
 
@@ -89,10 +147,12 @@ export function Comments({ data, post, onClose, onCount }: Props) {
   const me = member(data.meId);
 
   return (
-    <div className="ask" role="dialog" aria-modal="true" aria-labelledby="comentarios-titulo" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet comments">
-        <div className="grip" aria-hidden="true" />
-        <h1 id="comentarios-titulo">Comentários</h1>
+    <div ref={backdrop} className="ask" role="dialog" aria-modal="true" aria-labelledby="comentarios-titulo" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div ref={sheet} className="sheet comments">
+        <div className="handle" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div className="grip" aria-hidden="true" />
+          <h1 id="comentarios-titulo">Comentários</h1>
+        </div>
         <ol ref={list}>
           {comments === null && !error && (
             <li aria-busy="true" aria-label="Carregando">
