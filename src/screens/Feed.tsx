@@ -15,6 +15,8 @@ type Props = {
   onChange: () => Promise<void>;
   /** post a mostrar, vindo de uma notificação */
   focus?: number | null;
+  /** a notificação era de comentário: abre também a conversa do post */
+  focusComments?: boolean;
   onFocused?: () => void;
   /** feed de uma pessoa só, com a barra de voltar no topo */
   person?: string;
@@ -34,7 +36,7 @@ const dayLabel = (day: string) => {
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-export function Feed({ data, onChange, focus = null, onFocused, person, onBack, onPerson }: Props) {
+export function Feed({ data, onChange, focus = null, focusComments = false, onFocused, person, onBack, onPerson }: Props) {
   const [posts, setPosts] = useState<Checkin[]>([]);
   const [status, setStatus] = useState<'loading' | 'more' | 'end' | 'failed'>('loading');
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -110,6 +112,7 @@ export function Feed({ data, onChange, focus = null, onFocused, person, onBack, 
     }
     document.getElementById(`checkin-${focus}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setFlash(focus);
+    if (focusComments) setTalking(posts.find((p) => p.id === focus) ?? null);
     onFocused?.();
   }, [focus, loadedTarget, target?.id]);
 

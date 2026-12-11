@@ -21,12 +21,12 @@ import { message } from './ui.tsx';
 const tabs = { table: 'Tabela', feed: 'Feed', checkin: 'Check-in', profile: 'Perfil' } as const;
 type Tab = keyof typeof tabs;
 
-// aberto pelo toque numa notificação (?abrir=feed&checkin=12): lido uma vez e tirado da barra
+// aberto pelo toque numa notificação (?abrir=feed&checkin=12[&ver=comentarios]): lido uma vez e tirado da barra
 const launch = (() => {
   const params = new URLSearchParams(location.search);
   if (params.get('abrir') !== 'feed') return null;
   history.replaceState(null, '', location.pathname + location.hash);
-  return { checkinId: Number(params.get('checkin')) || null };
+  return { checkinId: Number(params.get('checkin')) || null, comments: params.get('ver') === 'comentarios' };
 })();
 
 // onde a pessoa estava, para recarregar (puxar para baixo) sem voltar para a tabela.
@@ -58,6 +58,7 @@ export function App() {
   const [section, setSection] = useState<Section | null>(launch ? null : saved?.section ?? null);
   const [celebration, setCelebration] = useState<{ point: boolean } | null>(null);
   const [focus, setFocus] = useState<number | null>(launch?.checkinId ?? null);
+  const [focusComments, setFocusComments] = useState(launch?.comments ?? false);
   // feed de uma pessoa, aberto por cima da aba atual (que continua montada, no mesmo ponto da rolagem)
   const [person, setPerson] = useState<string | null>(startPerson);
 
@@ -114,6 +115,7 @@ export function App() {
       returnTo.current = null;
       setPerson(null);
       setFocus(event.data.checkinId ?? null);
+      setFocusComments(event.data.comments === true);
       window.scrollTo(0, 0);
       void reload();
     };
@@ -207,7 +209,7 @@ export function App() {
               onPerson={showPerson}
             />
           )}
-          {tab === 'feed' && <Feed data={data} onChange={reload} onPerson={showPerson} focus={focus} onFocused={() => setFocus(null)} />}
+          {tab === 'feed' && <Feed data={data} onChange={reload} onPerson={showPerson} focus={focus} focusComments={focusComments} onFocused={() => { setFocus(null); setFocusComments(false); }} />}
           {tab === 'checkin' && season && <Checkin data={data} season={season} onDone={(point) => { setCelebration({ point }); go('feed'); }} />}
           {tab === 'profile' && !section && <Profile data={data} season={season} onOpen={open} onChange={reload} />}
           {tab === 'profile' && section && (

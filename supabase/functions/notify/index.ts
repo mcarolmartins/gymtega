@@ -16,9 +16,12 @@ const reply = (status: number, body: unknown) =>
 const serviceKey = () =>
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default;
 
+// comentário longo vira "começo…" na notificação
+const short = (text: string) => (text.length > 120 ? `${text.slice(0, 119).trimEnd()}…` : text);
+
 const recent = () => new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
-type Message = { title: string; body: string; checkinId: number };
+type Message = { title: string; body: string; checkinId: number; comments?: true };
 type Push = { to: { all: true; except: string } | { only: string }; message: Message } | null;
 
 const nameOf = async (db: SupabaseClient, id: string) =>
@@ -63,7 +66,7 @@ async function annulled(db: SupabaseClient, me: string, checkinId: number): Prom
   if (!checkin) return null;
   return {
     to: { only: checkin.user_id },
-    message: { title: 'Seu check-in foi anulado pelo VAR', body: 'Toque para ver o post.', checkinId: checkin.id },
+    message: { title: '❌ Seu check-in foi anulado!', body: 'O VAR pegou. Bora treinar de verdade amanhã?', checkinId: checkin.id },
   };
 }
 
@@ -84,7 +87,12 @@ async function comment(db: SupabaseClient, me: string, commentId: number): Promi
   if (!checkin || checkin.user_id === me) return null;
   return {
     to: { only: checkin.user_id },
-    message: { title: `${await nameOf(db, me)} comentou no seu check-in`, body: 'Toque para ver.', checkinId: checkin.id },
+    message: {
+      title: `💬 ${await nameOf(db, me)} comentou no seu check-in`,
+      body: `“${short(made.body.trim())}”`,
+      checkinId: checkin.id,
+      comments: true, // o app abre a conversa do post
+    },
   };
 }
 
@@ -119,7 +127,7 @@ Deno.serve(async (request) => {
     Deno.env.get('VAPID_PUBLIC_KEY')!,
     Deno.env.get('VAPID_PRIVATE_KEY')!,
   );
-  const message = JSON.stringify(push.message); // checkinId: o app abre o feed já nesse post
+  const message = JSON.stringify(push.message); // checkinId: o app abre o feed já nesse post (comments: e a conversa dele)
 
   const results = await Promise.allSettled(
     (subscriptions ?? []).map((s) =>
