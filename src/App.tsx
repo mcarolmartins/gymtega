@@ -29,17 +29,45 @@ const launch = (() => {
   return { checkinId: Number(params.get('checkin')) || null };
 })();
 
+// onde a pessoa estava, para recarregar (puxar para baixo) sem voltar para a tabela.
+// sessionStorage dura enquanto o app está aberto; o feed de uma pessoa fica no próprio histórico
+const SCREEN = 'gymtega:tela';
+const saved = (() => {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SCREEN) ?? 'null');
+    if (!s || !(s.tab in tabs)) return null;
+    const section: Section | null = ['rules', 'season', 'approvals'].includes(s.section) ? s.section : null;
+    return { tab: s.tab as Tab, section: s.tab === 'profile' ? section : null };
+  } catch {
+    return null;
+  }
+})();
+// a gaveta de comentários não sobrevive ao recarregar: tira a marca dela do passo atual
+if (history.state?.comments) {
+  const { comments: _, ...rest } = history.state;
+  history.replaceState(Object.keys(rest).length ? rest : null, '');
+}
+const startPerson: string | null = launch ? null : history.state?.person ?? null;
+
 export function App() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [data, setData] = useState<Data | null>(null);
-  const [tab, setTab] = useState<Tab>(launch ? 'feed' : 'table');
+  const [tab, setTab] = useState<Tab>(launch ? 'feed' : saved?.tab ?? 'table');
   const [error, setError] = useState('');
   const [back, setBack] = useState(false);
-  const [section, setSection] = useState<Section | null>(null);
+  const [section, setSection] = useState<Section | null>(launch ? null : saved?.section ?? null);
   const [celebration, setCelebration] = useState<{ point: boolean } | null>(null);
   const [focus, setFocus] = useState<number | null>(launch?.checkinId ?? null);
   // feed de uma pessoa, aberto por cima da aba atual (que continua montada, no mesmo ponto da rolagem)
-  const [person, setPerson] = useState<string | null>(null);
+  const [person, setPerson] = useState<string | null>(startPerson);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SCREEN, JSON.stringify({ tab, section }));
+    } catch {
+      // sem armazenamento: só não lembra a tela
+    }
+  }, [tab, section]);
 
   const reload = useCallback(async () => {
     try {
