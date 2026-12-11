@@ -13,7 +13,10 @@ export type Checkin = {
   needed: number;
   likes: string[];
   dislikes: string[];
+  /** quantos comentários o post tem */
+  comments: number;
 };
+export type Comment = { id: number; checkinId: number; userId: string; body: string; createdAt: string };
 /** O mínimo de cada check-in que a pontuação precisa; o feed busca o resto aos poucos. */
 export type CheckinSummary = Pick<Checkin, 'id' | 'seasonId' | 'userId' | 'day' | 'createdAt' | 'annulled'>;
 /**

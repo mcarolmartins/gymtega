@@ -1,6 +1,6 @@
 // Modo demonstração: tudo fica só neste navegador. Serve para testar sem o Supabase.
 import { annulment, today, votingOpen } from '../scoring.ts';
-import type { Checkin, Data, FeedCursor, Member, Season } from '../types.ts';
+import type { Checkin, Comment, Data, FeedCursor, Member, Season } from '../types.ts';
 import type { Backend } from './types.ts';
 
 type Stored = {
@@ -10,6 +10,7 @@ type Stored = {
   seasons: Season[];
   checkins: Checkin[];
   photos: Record<string, string>;
+  comments?: Comment[];
 };
 
 const KEY = 'gymtega-demo';
@@ -40,7 +41,7 @@ function seed(): Stored {
     const when = new Date(Date.now() - ago * 86400000);
     return {
       id: i + 1, seasonId: 1, userId, day: today(when), createdAt: when.toISOString(), activity,
-      caption: '', photoPath: 'sample', annulled: false, needed: 3, likes: [], dislikes: [],
+      caption: '', photoPath: 'sample', annulled: false, needed: 3, likes: [], dislikes: [], comments: 0,
     };
   });
   // alguém esperando aprovação, para testar a tela da admin
@@ -105,7 +106,10 @@ export function demoBackend(): Backend {
       const order = (a: FeedCursor, b: FeedCursor) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
       const all = s.checkins
         .filter((c) => !userId || c.userId === userId)
-        .map((c) => ({ ...c, ...annulment(c.createdAt, c.dislikes.length, s.members) }))
+        .map((c) => ({
+          ...c, ...annulment(c.createdAt, c.dislikes.length, s.members),
+          comments: (s.comments ?? []).filter((m) => m.checkinId === c.id).length,
+        }))
         .sort(order);
       if (upTo) return all.filter((c) => order(c, upTo) <= 0);
       return all.filter((c) => !after || order(c, after) > 0).slice(0, limit);
@@ -129,7 +133,7 @@ export function demoBackend(): Backend {
       s.photos[`p${id}`] = url;
       s.checkins.push({
         id, seasonId, userId: s.meId!, day, createdAt: new Date().toISOString(), activity, caption,
-        photoPath: `p${id}`, annulled: false, needed: 0, likes: [], dislikes: [],
+        photoPath: `p${id}`, annulled: false, needed: 0, likes: [], dislikes: [], comments: 0,
       });
       write(s);
     },
@@ -148,7 +152,26 @@ export function demoBackend(): Backend {
       const c = s.checkins.find((x) => x.id === checkinId);
       if (!c || c.userId !== s.meId) throw new Error('Não deu para apagar esse check-in.');
       s.checkins = s.checkins.filter((x) => x.id !== checkinId);
+      s.comments = (s.comments ?? []).filter((m) => m.checkinId !== checkinId);
       delete s.photos[c.photoPath];
+      write(s);
+    },
+    async comments(checkinId) {
+      return (read().comments ?? []).filter((m) => m.checkinId === checkinId);
+    },
+    async addComment(checkinId, body) {
+      const s = read();
+      const comments = s.comments ?? [];
+      const comment = {
+        id: Math.max(0, ...comments.map((m) => m.id)) + 1, checkinId, userId: s.meId!, body, createdAt: new Date().toISOString(),
+      };
+      s.comments = [...comments, comment];
+      write(s);
+      return comment;
+    },
+    async deleteComment(commentId) {
+      const s = read();
+      s.comments = (s.comments ?? []).filter((m) => !(m.id === commentId && m.userId === s.meId));
       write(s);
     },
     async updateProfile({ name, avatar }) {

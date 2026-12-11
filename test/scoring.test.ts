@@ -8,7 +8,7 @@ const member = (id: string): Member => ({ id, name: id, avatarUrl: null, isAdmin
 let nextId = 1;
 const checkin = (userId: string, day: string, extra: Partial<Checkin> = {}): Checkin => ({
   id: nextId++, seasonId: 1, userId, day, createdAt: `${day}T12:00:00Z`, activity: 'Corrida',
-  caption: '', photoPath: 'x', annulled: false, needed: 5, likes: [], dislikes: [], ...extra,
+  caption: '', photoPath: 'x', annulled: false, needed: 5, likes: [], dislikes: [], comments: 0, ...extra,
 });
 // 14/12/2026 é segunda-feira
 const week = ['14', '15', '16', '17', '18', '19', '20'].map((d) => `2026-12-${d}`);

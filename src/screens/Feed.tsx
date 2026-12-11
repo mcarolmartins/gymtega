@@ -4,6 +4,7 @@ import { ranking, votingOpen } from '../scoring.ts';
 import type { Checkin, Data } from '../types.ts';
 import { Icon } from '../icons.tsx';
 import { Avatar, message } from '../ui.tsx';
+import { Comments } from './Comments.tsx';
 
 const PAGE = 20;
 const PAGO = 'PAGO 💪🏽';
@@ -40,6 +41,7 @@ export function Feed({ data, onChange, focus = null, onFocused, person, onBack, 
   const [error, setError] = useState('');
   const [flash, setFlash] = useState<number | null>(null);
   const [removing, setRemoving] = useState<Checkin | null>(null);
+  const [talking, setTalking] = useState<Checkin | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const current = useRef<Checkin[]>([]);
   // uma busca de cada vez, para a página seguinte e a atualização não se atropelarem
@@ -148,6 +150,14 @@ export function Feed({ data, onChange, focus = null, onFocused, person, onBack, 
           }}
         />
       )}
+      {talking && (
+        <Comments
+          data={data}
+          post={talking}
+          onClose={() => setTalking(null)}
+          onCount={(id, comments) => show(current.current.map((p) => (p.id === id ? { ...p, comments } : p)), status !== 'end')}
+        />
+      )}
       {person ? <PersonBar data={data} userId={person} onBack={onBack} /> : <h1>Feed</h1>}
       {error && <p className="error">{error}</p>}
       {status === 'end' && !posts.length && person && <p className="muted">Nenhum treino por aqui ainda.</p>}
@@ -208,6 +218,9 @@ export function Feed({ data, onChange, focus = null, onFocused, person, onBack, 
               </button>
               <button disabled={!open} className={mine === -1 ? 'on' : ''} aria-pressed={mine === -1} onClick={() => vote(post.id, mine === -1 ? 0 : -1)}>
                 {VAR} {post.dislikes.length}
+              </button>
+              <button className="talk" onClick={() => setTalking(post)} aria-label={`Comentários (${post.comments})`}>
+                <Icon name="comment" /> {post.comments}
               </button>
             </div>
             {post.likes.length > 0 && <p className="muted">{PAGO}: {names(post.likes)}</p>}

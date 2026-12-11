@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Checkin, Data, FeedCursor } from '../types.ts';
+import type { Checkin, Comment, Data, FeedCursor } from '../types.ts';
 import type { Backend } from './types.ts';
 
 const PAGE = 1000;
@@ -67,6 +67,11 @@ export function supabaseBackend(url: string, key: string): Backend {
     needed: c.needed,
     likes: c.likes,
     dislikes: c.dislikes,
+    comments: c.comments ?? 0,
+  });
+
+  const toComment = (c: any): Comment => ({
+    id: c.id, checkinId: c.checkin_id, userId: c.user_id, body: c.body, createdAt: c.created_at,
   });
 
   // filtros de posição no feed, que vai do mais novo (created_at, id) ao mais antigo
@@ -160,6 +165,17 @@ export function supabaseBackend(url: string, key: string): Backend {
       if (!deleted?.length) throw new Error('Não deu para apagar esse check-in.');
       // a foto sai depois; se falhar, o check-in já sumiu e só sobra o arquivo
       await db.storage.from('photos').remove(deleted.map((d) => d.photo_path));
+    },
+    async comments(checkinId) {
+      const rows = check(await db.from('comments').select('*').eq('checkin_id', checkinId).order('created_at').order('id')) as any[];
+      return (rows ?? []).map(toComment);
+    },
+    async addComment(checkinId, body) {
+      return toComment(check(await db.from('comments').insert({ checkin_id: checkinId, body }).select('*').single()));
+    },
+    async deleteComment(commentId) {
+      const deleted = check(await db.from('comments').delete().eq('id', commentId).eq('user_id', await myId()).select('id')) as any[];
+      if (!deleted?.length) throw new Error('Não deu para apagar esse comentário.');
     },
     async updateProfile({ name, avatar }) {
       const changes = { ...(name && { name }), ...(avatar && { avatar_path: await upload(avatar) }) };

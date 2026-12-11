@@ -1,4 +1,4 @@
-import type { Checkin, Data, FeedCursor } from '../types.ts';
+import type { Checkin, Comment, Data, FeedCursor } from '../types.ts';
 
 export type NewCheckin = { seasonId: number; activity: string; caption: string; photo: Blob };
 
@@ -20,6 +20,11 @@ export type Backend = {
   vote(checkinId: number, value: 1 | -1 | 0): Promise<void>;
   /** Apaga um check-in da própria pessoa, com os votos e a foto. */
   deleteCheckin(checkinId: number): Promise<void>;
+  /** Comentários de um post, do mais antigo para o mais novo. */
+  comments(checkinId: number): Promise<Comment[]>;
+  addComment(checkinId: number, body: string): Promise<Comment>;
+  /** Apaga um comentário da própria pessoa. */
+  deleteComment(commentId: number): Promise<void>;
   closeSeason(): Promise<void>;
   openSeason(): Promise<void>;
   approveMember(userId: string): Promise<void>;
