@@ -156,6 +156,8 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
     async vote(checkinId, value) {
       check(await db.rpc('vote', { p_checkin: checkinId, p_value: value }));
+      // se esse dislike anulou o post, o servidor confere e avisa o dono (uma vez só)
+      if (value === -1) void db.functions.invoke('notify', { body: { kind: 'anulado', checkinId } });
     },
     async deleteCheckin(checkinId) {
       // os votos saem junto (on delete cascade); o RLS só deixa apagar os próprios
@@ -171,7 +173,10 @@ export function supabaseBackend(url: string, key: string): Backend {
       return (rows ?? []).map(toComment);
     },
     async addComment(checkinId, body) {
-      return toComment(check(await db.from('comments').insert({ checkin_id: checkinId, body }).select('*').single()));
+      const comment = toComment(check(await db.from('comments').insert({ checkin_id: checkinId, body }).select('*').single()));
+      // avisa o dono do post sem segurar a tela (o servidor ignora comentário no próprio post)
+      void db.functions.invoke('notify', { body: { kind: 'comentario', commentId: comment.id } });
+      return comment;
     },
     async deleteComment(commentId) {
       const deleted = check(await db.from('comments').delete().eq('id', commentId).eq('user_id', await myId()).select('id')) as any[];
