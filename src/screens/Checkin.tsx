@@ -86,14 +86,17 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
           <button onClick={() => setPhoto(null)}>Trocar foto</button>
         </>
       ) : (
-        // sem "capture": o próprio celular oferece tirar a foto ou escolher da galeria
+        // sem "capture": o próprio celular oferece tirar a foto ou escolher da galeria.
+        // "android/allowCamera" não é um tipo real: só com "image/*" o Chrome do Android 14+
+        // abre direto o seletor de fotos, sem a opção de câmera. Arquivo que não for imagem
+        // cai no erro de pickPhoto.
         <label className="file upload">
           <strong>Adicionar foto</strong>
           <span>Tire na hora ou escolha da galeria</span>
           <input
             ref={picker}
             type="file"
-            accept="image/*"
+            accept="image/*,android/allowCamera"
             onChange={(e) => {
               void pickPhoto(e.target.files?.[0]);
               e.target.value = '';
