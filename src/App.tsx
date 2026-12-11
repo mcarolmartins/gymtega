@@ -5,6 +5,7 @@ import { Auth } from './screens/Auth.tsx';
 import { Checkin } from './screens/Checkin.tsx';
 import { Celebration } from './screens/Celebration.tsx';
 import { Feed } from './screens/Feed.tsx';
+import { InstallBanner } from './screens/InstallBanner.tsx';
 import { AskNotifications, askAgainAfterLogin } from './screens/AskNotifications.tsx';
 import { Profile, type Section } from './screens/Profile.tsx';
 import { Rules } from './screens/Rules.tsx';
@@ -160,6 +161,7 @@ export function App() {
       <main>
         {backend.demo && <p className="banner">Modo demonstração: os dados ficam só neste aparelho.</p>}
         {error && <p className="error">{error}</p>}
+        <InstallBanner />
         {/* a key refaz o elemento a cada aba, o que dispara a animação */}
         {person && (
           <div key={`pessoa-${person}`} className="page person">

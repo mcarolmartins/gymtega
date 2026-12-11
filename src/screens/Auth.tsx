@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { InstallBanner } from './InstallBanner.tsx';
 import { backend } from '../backend/index.ts';
 import { toJpeg } from '../image.ts';
 import { message } from '../ui.tsx';
@@ -44,6 +45,7 @@ export function Auth({ onDone }: { onDone: () => void }) {
         <p className="muted">Treine ou pague o churrasco</p>
       </header>
       {backend.demo && <p className="banner">Modo demonstração: use um e-mail e uma senha inventados.</p>}
+      <InstallBanner />
       <form onSubmit={submit}>
         {creating && (
           <>

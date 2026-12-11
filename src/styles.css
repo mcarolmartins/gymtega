@@ -203,3 +203,12 @@ button.back-link { align-self: flex-start; padding-left: 0; }
 .person { display: flex; align-items: center; gap: 10px; }
 .person small { display: block; font-weight: 400; }
 button.danger { background: var(--lose-bg); color: var(--lose-text); font-weight: 600; }
+
+/* convite para instalar, só no navegador do celular */
+.install { display: flex; align-items: flex-start; gap: 12px; background: var(--card); border-radius: 12px; padding: 12px; }
+.install > img { width: 44px; height: 44px; border-radius: 22%; flex: none; }
+.install > div { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.install b { font-weight: 600; color: var(--text); }
+.install button.primary { align-self: flex-start; padding: 8px 18px; min-height: 36px; }
+.install button.close { background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 4px; min-height: 0; }
+.install .share { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
