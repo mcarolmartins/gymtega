@@ -31,6 +31,7 @@ h1 { margin: 0; font-size: 24px; }
 h2 { margin: 0; font-size: 15px; color: var(--highlight); }
 p, ol { margin: 0; }
 .muted { color: var(--muted); font-size: 13px; }
+.version { text-align: center; font-size: 11px; }
 .error { color: var(--lose-text); font-size: 13px; }
 .banner { background: var(--card); color: var(--muted); font-size: 13px; padding: 8px 12px; border-radius: 8px; }
 

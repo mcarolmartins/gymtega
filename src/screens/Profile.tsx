@@ -7,6 +7,10 @@ import type { Data, Season } from '../types.ts';
 import { Avatar, message } from '../ui.tsx';
 import { Notifications } from './Notifications.tsx';
 
+// definidos no vite.config.ts na hora da montagem
+const builtAt = new Date(import.meta.env.VITE_BUILT_AT);
+const version = `${import.meta.env.VITE_COMMIT} · ${builtAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`;
+
 export type Section = 'rules' | 'season' | 'approvals';
 
 type Props = { data: Data; season: Season | undefined; onOpen: (section: Section) => void; onChange: () => Promise<void> };
@@ -88,6 +92,7 @@ export function Profile({ data, season, onOpen, onChange }: Props) {
       >
         Sair da conta
       </button>
+      <p className="muted version">Versão {version}</p>
     </>
   );
 }
