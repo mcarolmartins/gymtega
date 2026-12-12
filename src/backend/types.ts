@@ -20,6 +20,8 @@ export type Backend = {
    * userId: só os posts dessa pessoa.
    */
   feed(page: { after?: FeedCursor; upTo?: FeedCursor; limit?: number; userId?: string }): Promise<Checkin[]>;
+  /** Todos os check-ins completos de um dia (AAAA-MM-DD), do mais novo para o mais antigo. */
+  day(day: string): Promise<Checkin[]>;
   photoUrls(paths: string[]): Promise<Record<string, string>>;
   createCheckin(input: NewCheckin): Promise<void>;
   vote(checkinId: number, value: 1 | -1 | 0): Promise<void>;

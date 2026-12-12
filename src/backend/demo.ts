@@ -65,6 +65,18 @@ export function demoBackend(): Backend {
   };
   const open = (s: Stored) => s.seasons.find((x) => !x.closedAt);
 
+  // mesma ordem do Supabase: mais novo primeiro, id desempata
+  // negativo quando a vem antes de b
+  const order = (a: FeedCursor, b: FeedCursor) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
+  /** Todos os posts como o feed mostra, com anulação e número de comentários. */
+  const complete = (s: Stored) =>
+    s.checkins
+      .map((c) => ({
+        ...c, ...annulment(c.createdAt, c.dislikes.length, s.members),
+        comments: (s.comments ?? []).filter((m) => m.checkinId === c.id).length,
+      }))
+      .sort(order);
+
   const signInAs = (name: string, avatarUrl: string | null) => {
     const s = read();
     const existing = s.members.find((m) => m.id === 'eu');
@@ -105,18 +117,11 @@ export function demoBackend(): Backend {
         checkins: s.checkins.map((c) => ({ ...c, ...annulment(c.createdAt, c.dislikes.length, s.members) })),
       };
     },
+    async day(day) {
+      return complete(read()).filter((c) => c.day === day);
+    },
     async feed({ after, upTo, limit = 20, userId }) {
-      const s = read();
-      // mesma ordem do Supabase: mais novo primeiro, id desempata
-      // negativo quando a vem antes de b
-      const order = (a: FeedCursor, b: FeedCursor) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
-      const all = s.checkins
-        .filter((c) => !userId || c.userId === userId)
-        .map((c) => ({
-          ...c, ...annulment(c.createdAt, c.dislikes.length, s.members),
-          comments: (s.comments ?? []).filter((m) => m.checkinId === c.id).length,
-        }))
-        .sort(order);
+      const all = complete(read()).filter((c) => !userId || c.userId === userId);
       if (upTo) return all.filter((c) => order(c, upTo) <= 0);
       return all.filter((c) => !after || order(c, after) > 0).slice(0, limit);
     },

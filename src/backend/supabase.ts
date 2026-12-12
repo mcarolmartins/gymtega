@@ -167,6 +167,9 @@ export function supabaseBackend(url: string, key: string): Backend {
       const query = after ? feedQuery(userId).or(older(after)) : feedQuery(userId);
       return ((check(await query.limit(limit)) as any[]) ?? []).map(toCheckin);
     },
+    async day(day) {
+      return (await everything((from, to) => feedQuery().eq('day', day).range(from, to))).map(toCheckin);
+    },
     photoUrls,
     async createCheckin({ seasonId, activity, caption, photo }) {
       const photo_path = await upload(photo);

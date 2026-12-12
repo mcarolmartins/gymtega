@@ -13,9 +13,9 @@ const version = `${import.meta.env.VITE_COMMIT} · ${builtAt.toLocaleString('pt-
 
 export type Section = 'rules' | 'season' | 'approvals' | 'password';
 
-type Props = { data: Data; season: Season | undefined; onOpen: (section: Section) => void; onChange: () => Promise<void> };
+type Props = { data: Data; season: Season | undefined; onOpen: (section: Section) => void; onCalendar: () => void; onChange: () => Promise<void> };
 
-export function Profile({ data, season, onOpen, onChange }: Props) {
+export function Profile({ data, season, onOpen, onCalendar, onChange }: Props) {
   const me = data.members.find((m) => m.id === data.meId);
   const [name, setName] = useState(me?.name ?? '');
   const [busy, setBusy] = useState(false);
@@ -71,6 +71,8 @@ export function Profile({ data, season, onOpen, onChange }: Props) {
         <section className="stat"><strong>{row?.points ?? 0}</strong><span className="muted">pontos</span></section>
         <section className="stat"><strong>{row?.streak ?? 0}</strong><span className="muted">maior sequência</span></section>
       </div>
+
+      <button className="item" onClick={onCalendar}>Meu calendário de treinos <span>›</span></button>
 
       <h2>Notificações</h2>
       <Notifications />

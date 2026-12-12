@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { backend } from './backend/index.ts';
 import { Approvals } from './screens/Approvals.tsx';
 import { Auth } from './screens/Auth.tsx';
+import { Calendar, parseView, todayView, type View } from './screens/Calendar.tsx';
 import { Checkin } from './screens/Checkin.tsx';
 import { Celebration } from './screens/Celebration.tsx';
 import { Feed } from './screens/Feed.tsx';
@@ -20,7 +21,7 @@ import { disablePush, refreshPush } from './push.ts';
 import type { Data } from './types.ts';
 import { message } from './ui.tsx';
 
-const tabs = { table: 'Tabela', feed: 'Feed', checkin: 'Check-in', profile: 'Perfil' } as const;
+const tabs = { table: 'Tabela', feed: 'Feed', checkin: 'Check-in', calendar: 'Calendário', profile: 'Perfil' } as const;
 type Tab = keyof typeof tabs;
 
 // aberto pelo toque numa notificação (?abrir=feed&checkin=12[&ver=comentarios]): lido uma vez e tirado da barra
@@ -39,7 +40,7 @@ const saved = (() => {
     const s = JSON.parse(sessionStorage.getItem(SCREEN) ?? 'null');
     if (!s || !(s.tab in tabs)) return null;
     const section: Section | null = ['rules', 'season', 'approvals'].includes(s.section) ? s.section : null;
-    return { tab: s.tab as Tab, section: s.tab === 'profile' ? section : null };
+    return { tab: s.tab as Tab, section: s.tab === 'profile' ? section : null, calendar: parseView(s.calendar) };
   } catch {
     return null;
   }
@@ -64,13 +65,16 @@ export function App() {
   // feed de uma pessoa, aberto por cima da aba atual (que continua montada, no mesmo ponto da rolagem)
   const [person, setPerson] = useState<string | null>(startPerson);
 
+  // mês, dia e pessoa escolhidos no calendário
+  const [calendar, setCalendar] = useState<View>(() => saved?.calendar ?? todayView());
+
   useEffect(() => {
     try {
-      sessionStorage.setItem(SCREEN, JSON.stringify({ tab, section }));
+      sessionStorage.setItem(SCREEN, JSON.stringify({ tab, section, calendar }));
     } catch {
       // sem armazenamento: só não lembra a tela
     }
-  }, [tab, section]);
+  }, [tab, section, calendar]);
   const [recovering, setRecovering] = useState(backend.passwordLink === 'recovering');
 
   // link vencido: a mensagem já foi lida pelo login, o endereço pode ser limpo
@@ -166,10 +170,24 @@ export function App() {
     setTab(next);
     setSection(null);
     setFocus(null);
+    // entrar no calendário (ou tocar de novo na aba) volta para hoje, com a galera toda
+    setCalendar(todayView());
     returnTo.current = null;
     setPerson(null);
     window.scrollTo(0, 0);
     void reload();
+  };
+
+  const showCalendar = (who: string) => {
+    // aberto do feed de uma pessoa: o voltar do celular retorna para ele
+    if (person) history.pushState(null, '');
+    setBack(false);
+    setTab('calendar');
+    setSection(null);
+    setCalendar({ ...todayView(), who });
+    returnTo.current = null;
+    setPerson(null);
+    window.scrollTo(0, 0);
   };
 
   const open = (next: Section | null) => {
@@ -212,7 +230,7 @@ export function App() {
         {/* a key refaz o elemento a cada aba, o que dispara a animação */}
         {person && (
           <div key={`pessoa-${person}`} className="page person-feed">
-            <Feed data={data} onChange={reload} person={person} onBack={closePerson} />
+            <Feed data={data} onChange={reload} person={person} onBack={closePerson} onCalendar={showCalendar} />
           </div>
         )}
         <div key={`${tab}-${section}`} className={back ? 'page back' : 'page'} hidden={!!person}>
@@ -226,8 +244,11 @@ export function App() {
             />
           )}
           {tab === 'feed' && <Feed data={data} onChange={reload} onPerson={showPerson} focus={focus} focusComments={focusComments} onFocused={() => { setFocus(null); setFocusComments(false); }} />}
+          {tab === 'calendar' && (
+            <Calendar data={data} view={calendar} onView={setCalendar} onChange={reload} onPerson={showPerson} onCheckin={() => go('checkin')} />
+          )}
           {tab === 'checkin' && season && <Checkin data={data} season={season} onDone={(point) => { setCelebration({ point }); go('feed'); }} />}
-          {tab === 'profile' && !section && <Profile data={data} season={season} onOpen={open} onChange={reload} />}
+          {tab === 'profile' && !section && <Profile data={data} season={season} onOpen={open} onCalendar={() => showCalendar(data.meId)} onChange={reload} />}
           {tab === 'profile' && section && (
             <>
               <button className="link back-link" onClick={() => open(null)}>‹ Perfil</button>

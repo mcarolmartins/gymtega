@@ -251,3 +251,93 @@ article .row button.talk .icon { width: 20px; height: 20px; }
 .sheet.comments form button { background: none; color: var(--highlight); padding: 6px; min-height: 0; display: inline-flex; }
 .sheet.comments .avatar { background: var(--card); }
 .stack { display: flex; flex-direction: column; gap: 12px; }
+
+/* calendário */
+.who-filter {
+  flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; position: relative; scrollbar-width: none;
+}
+.who-filter::-webkit-scrollbar { display: none; }
+.who-filter button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; white-space: nowrap; }
+.who-filter .avatar { width: 24px; height: 24px; font-size: 12px; margin-left: -6px; }
+.month-bar { display: flex; align-items: center; gap: 4px; }
+.month-bar h2 { font-size: 17px; flex: 0 1 9.5em; text-align: center; }
+.month-bar button:not(.to-today), .day-bar button:not(.date) {
+  background: none; color: var(--highlight); font-size: 26px; line-height: 1; padding: 0; width: 44px; flex: none;
+}
+.month-bar .to-today { margin-left: auto; border-radius: 999px; min-height: 36px; padding: 6px 16px; color: var(--highlight); font-weight: 600; }
+.month-swipe { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.month { --gap: 4px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
+.month.solo { grid-template-columns: repeat(7, minmax(0, 1fr)) 28px; }
+.month.from-left { animation: arrive-left 0.25s ease-out; }
+.month.from-right { animation: arrive-right 0.25s ease-out; }
+.weekday { text-align: center; font-size: 11px; color: var(--muted); }
+.cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-height: 52px; padding: 4px 0; -webkit-touch-callout: none;
+}
+.cell:disabled { opacity: 0.45; }
+.cell.off { background: none; }
+.cell.out { opacity: 0.4; }
+.cell .number { min-width: 22px; height: 22px; line-height: 22px; border-radius: 11px; font-size: 13px; text-align: center; }
+.cell.today .number { font-weight: 700; box-shadow: 0 0 0 1.5px var(--highlight); }
+.cell.me .number { background: var(--highlight); color: var(--bg); font-weight: 700; }
+.cell.me-annulled .number { background: var(--lose-bg); color: var(--lose-text); text-decoration: line-through; }
+.cell.selected { box-shadow: inset 0 0 0 2px var(--text); }
+.cell .tag {
+  position: absolute; top: -5px; right: -2px; z-index: 1; background: var(--text); color: var(--bg); border-radius: 6px;
+  font-size: 9px; line-height: 14px; font-weight: 700; padding: 0 4px;
+}
+.faces { display: flex; align-items: center; height: 18px; }
+.faces .avatar { width: 18px; height: 18px; font-size: 9px; border: 1px solid var(--bg); }
+.faces .avatar + .avatar { margin-left: -7px; }
+.faces small { font-size: 10px; font-weight: 600; margin-left: 1px; }
+.solo .cell { min-height: 44px; justify-content: center; }
+.cell.point { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.cell.extra { border: 2px solid var(--highlight); padding: 2px 0; font-weight: 700; }
+.cell.annulled { background: var(--lose-bg); color: var(--lose-text); }
+.cell.point.today .number { box-shadow: 0 0 0 1.5px var(--on-accent); }
+.cell .cross { position: absolute; bottom: 2px; font-size: 10px; line-height: 1; }
+/* a ponte entre dois dias seguidos; no domingo ela não tem para onde ir */
+.cell.linked:not(:nth-child(8n + 7))::after {
+  content: ''; position: absolute; left: 100%; top: calc(50% - 5px); width: var(--gap); height: 10px; background: var(--accent);
+}
+.cell.linked.extra::after { left: calc(100% + 2px); }
+.week-points { align-self: center; text-align: center; font-size: 11px; color: var(--muted); }
+.week-points.full { color: var(--highlight); font-weight: 700; }
+.month-notes { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 12px; }
+.legend i { width: 12px; height: 12px; border-radius: 4px; }
+.legend i:not(:first-child) { margin-left: 8px; }
+.legend .point { background: var(--accent); }
+.legend .extra { border: 2px solid var(--highlight); }
+.legend .heat { background: color-mix(in srgb, var(--accent) 35%, var(--card)); }
+.legend .annulled { background: var(--lose-bg); box-shadow: inset 0 0 0 1px var(--lose-text); }
+.legend .me { background: var(--highlight); border-radius: 50%; }
+.pick { text-align: center; padding: 20px 0; }
+
+.day-view { display: flex; flex-direction: column; gap: 12px; }
+/* o dia fica preso no topo, com as setas, enquanto os posts passam */
+.day-bar {
+  position: sticky; top: 0; z-index: 2; margin: 0 -16px -4px; background: var(--bg); display: flex; align-items: center;
+  padding: calc(4px + env(safe-area-inset-top)) 8px 4px;
+}
+.day-bar .date { flex: 1; background: none; color: var(--highlight); font-size: 15px; font-weight: 700; padding: 0; }
+.trained { display: flex; gap: 4px; overflow-x: auto; margin: 0 -16px; padding: 2px 12px; scrollbar-width: none; }
+.trained::-webkit-scrollbar { display: none; }
+.trained button {
+  flex: none; width: 60px; background: none; padding: 2px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.trained .avatar { width: 44px; height: 44px; background: var(--card); }
+.trained small { width: 100%; font-size: 11px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trained .annulled .avatar { filter: grayscale(1); opacity: 0.5; }
+.trained .annulled small { color: var(--lose-text); text-decoration: line-through; }
+.person-bar .to-calendar { margin-left: auto; background: none; color: var(--highlight); padding: 10px; display: inline-flex; }
+@media (prefers-reduced-motion: reduce) {
+  .month.from-left, .month.from-right { animation: none; }
+}
+/* cinco abas num celular estreito */
+@media (max-width: 360px) {
+  nav button { font-size: 11px; }
+  .faces .avatar { width: 15px; height: 15px; font-size: 8px; }
+  .faces small { font-size: 9px; margin-left: 0; }
+}
