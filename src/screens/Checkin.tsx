@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { backend } from '../backend/index.ts';
+import type { Crop } from '../crop.ts';
 import { toJpeg } from '../image.ts';
 import { earnsPoint, today } from '../scoring.ts';
 import type { Data, Season } from '../types.ts';
 import { message } from '../ui.tsx';
+import { Cropper } from './Cropper.tsx';
 import { DoneToday } from './DoneToday.tsx';
 import { PreSeason } from './PreSeason.tsx';
 
 const activities = ['Musculação', 'Corrida', 'Trilha', 'Escalada', 'Outro'];
 
 export function Checkin({ data, season, onDone }: { data: Data; season: Season; onDone: (point: boolean) => void }) {
-  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string; source: ImageBitmap; crop: Crop } | null>(null);
+  // foto aberta no ajuste; a original fica guardada para poder ajustar de novo
+  const [editing, setEditing] = useState<{ source: ImageBitmap; crop?: Crop } | null>(null);
   const [activity, setActivity] = useState(activities[0]);
   const [other, setOther] = useState('');
   const [caption, setCaption] = useState('');
@@ -44,18 +48,19 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
 
   const name = activity === 'Outro' ? other.trim() : activity;
 
-  const usePhoto = (blob: Blob) => {
-    setPhoto({ blob, url: URL.createObjectURL(blob) });
-    setError('');
-  };
-
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     try {
-      usePhoto(await toJpeg(await createImageBitmap(file)));
+      setEditing({ source: await createImageBitmap(file) });
+      setError('');
     } catch {
       setError('Não consegui abrir essa foto. Tente outra.');
     }
+  }
+
+  async function cropPhoto(source: ImageBitmap, crop: Crop) {
+    const blob = await toJpeg(source, undefined, crop);
+    setPhoto({ blob, url: URL.createObjectURL(blob), source, crop });
   }
 
   async function publish() {
@@ -83,7 +88,10 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
       {photo ? (
         <>
           <img className="photo" src={photo.url} alt="Foto do seu treino" />
-          <button onClick={() => setPhoto(null)}>Trocar foto</button>
+          <div className="row">
+            <button disabled={busy} onClick={() => setEditing(photo)}>Ajustar foto</button>
+            <button disabled={busy} onClick={() => setPhoto(null)}>Trocar foto</button>
+          </div>
         </>
       ) : (
         // sem "capture": o próprio celular oferece tirar a foto ou escolher da galeria.
@@ -117,6 +125,14 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
       <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Legenda (opcional)" aria-label="Legenda" maxLength={200} />
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy} onClick={publish}>{busy ? 'Publicando…' : 'Publicar'}</button>
+      {editing && (
+        <Cropper
+          source={editing.source}
+          initial={editing.crop}
+          onUse={(crop) => cropPhoto(editing.source, crop)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   );
 }

@@ -341,3 +341,38 @@ article .row button.talk .icon { width: 20px; height: 20px; }
   .faces .avatar { width: 15px; height: 15px; font-size: 8px; }
   .faces small { font-size: 9px; margin-left: 0; }
 }
+
+/* ajuste da foto do check-in: sempre escuro, com o quadro no formato do .photo */
+.cropper {
+  --bg: #17181a; --card: #2c2f33; --text: #f4f4f2; --muted: #a3a5a8; --highlight: #c6f24e; --lose-text: #ffa8a0;
+  color-scheme: dark; position: fixed; inset: 0; z-index: 30; background: var(--bg); color: var(--text);
+  display: flex; flex-direction: column; overflow: hidden; user-select: none; -webkit-user-select: none; animation: fade 0.2s ease-out;
+}
+.cropper > header { position: relative; z-index: 1; text-align: center; background: var(--bg); padding: calc(16px + env(safe-area-inset-top)) 16px 12px; }
+.cropper h1 { font-size: 18px; }
+.cropper .stage {
+  flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab;
+}
+.cropper .stage:active { cursor: grabbing; }
+.cropper .frame { position: relative; flex: none; width: min(100vw - 32px, 100dvh - 270px, 448px); aspect-ratio: 1; outline: none; }
+.cropper canvas { position: absolute; max-width: none; display: block; }
+/* escurece o que fica de fora; os cantos são os mesmos do feed */
+.cropper .mask {
+  position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 0 100vmax rgb(23 24 26 / 0.72), inset 0 0 0 2px #fff;
+}
+.cropper .frame:focus-visible .mask { box-shadow: 0 0 0 100vmax rgb(23 24 26 / 0.72), inset 0 0 0 3px var(--highlight); }
+/* as linhas dos terços */
+.cropper .mask::before, .cropper .mask::after { content: ''; position: absolute; border: 0 solid rgb(255 255 255 / 0.35); }
+.cropper .mask::before { inset: 0 33.33%; border-width: 0 1px; }
+.cropper .mask::after { inset: 33.33% 0; border-width: 1px 0; }
+.cropper footer {
+  position: relative; z-index: 1; background: var(--bg); width: 100%; max-width: 480px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.cropper label { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.cropper input[type='range'] { flex: 1; min-width: 0; padding: 0; background: none; accent-color: var(--accent); }
+.cropper .row button { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  .cropper { animation: none; }
+}
