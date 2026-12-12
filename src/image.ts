@@ -11,3 +11,20 @@ export function toJpeg(source: ImageBitmap, max = 1440, crop: Crop = fullCrop(so
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Não deu para gerar a foto.'))), 'image/jpeg', 0.85),
   );
 }
+
+// uma foto de 50 MP aberta ocupa uns 200 MB; assim fica em 50 e ainda sobra detalhe para o zoom
+const MAX_OPEN = 4096;
+
+/** Abre o arquivo da foto, reduzindo as gigantes para não pesar na memória do celular. */
+export async function openPhoto(file: Blob): Promise<ImageBitmap> {
+  const full = await createImageBitmap(file);
+  const scale = MAX_OPEN / Math.max(full.width, full.height);
+  if (scale >= 1) return full;
+  const small = await createImageBitmap(full, {
+    resizeWidth: Math.round(full.width * scale),
+    resizeHeight: Math.round(full.height * scale),
+    resizeQuality: 'high',
+  });
+  full.close();
+  return small;
+}

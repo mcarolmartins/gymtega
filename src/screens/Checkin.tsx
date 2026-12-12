@@ -1,26 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { backend } from '../backend/index.ts';
 import type { Crop } from '../crop.ts';
-import { toJpeg } from '../image.ts';
+import { openPhoto, toJpeg } from '../image.ts';
+import { usePhotoOverlay } from '../overlay.ts';
 import { earnsPoint, today } from '../scoring.ts';
 import type { Data, Season } from '../types.ts';
 import { message } from '../ui.tsx';
+import { Camera } from './Camera.tsx';
 import { Cropper } from './Cropper.tsx';
 import { DoneToday } from './DoneToday.tsx';
 import { PreSeason } from './PreSeason.tsx';
 
 const activities = ['Musculação', 'Corrida', 'Trilha', 'Escalada', 'Outro'];
 
+/** O que está aberto por cima do check-in: o menu, a câmera ou o ajuste da foto. */
+type Step = 'source' | 'camera' | { source: ImageBitmap; crop?: Crop };
+
 export function Checkin({ data, season, onDone }: { data: Data; season: Season; onDone: (point: boolean) => void }) {
+  // a original fica guardada para poder ajustar de novo
   const [photo, setPhoto] = useState<{ blob: Blob; url: string; source: ImageBitmap; crop: Crop } | null>(null);
-  // foto aberta no ajuste; a original fica guardada para poder ajustar de novo
-  const [editing, setEditing] = useState<{ source: ImageBitmap; crop?: Crop } | null>(null);
+  const [step, setStep] = useState<Step | null>(null);
+  const closeStep = usePhotoOverlay(step !== null, () => setStep(null));
   const [activity, setActivity] = useState(activities[0]);
   const [other, setOther] = useState('');
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
@@ -51,9 +56,11 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     try {
-      setEditing({ source: await createImageBitmap(file) });
+      const source = await openPhoto(file);
+      setStep({ source });
       setError('');
     } catch {
+      closeStep();
       setError('Não consegui abrir essa foto. Tente outra.');
     }
   }
@@ -63,10 +70,15 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
     setPhoto({ blob, url: URL.createObjectURL(blob), source, crop });
   }
 
+  function changePhoto() {
+    photo?.source.close();
+    setPhoto(null);
+    setStep('source');
+  }
+
   async function publish() {
     if (!photo) {
-      // ainda dentro do toque no botão: o celular deixa abrir o seletor de foto
-      picker.current?.click();
+      setStep('source');
       return setError('Falta a foto: tire na hora ou escolha da galeria.');
     }
     if (!name) return setError('Escreva qual foi a atividade.');
@@ -89,28 +101,15 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
         <>
           <img className="photo" src={photo.url} alt="Foto do seu treino" />
           <div className="row">
-            <button disabled={busy} onClick={() => setEditing(photo)}>Ajustar foto</button>
-            <button disabled={busy} onClick={() => setPhoto(null)}>Trocar foto</button>
+            <button disabled={busy} onClick={() => setStep(photo)}>Ajustar foto</button>
+            <button disabled={busy} onClick={changePhoto}>Trocar foto</button>
           </div>
         </>
       ) : (
-        // sem "capture": o próprio celular oferece tirar a foto ou escolher da galeria.
-        // "android/allowCamera" não é um tipo real: só com "image/*" o Chrome do Android 14+
-        // abre direto o seletor de fotos, sem a opção de câmera. Arquivo que não for imagem
-        // cai no erro de pickPhoto.
-        <label className="file upload">
+        <button className="file upload" onClick={() => setStep('source')}>
           <strong>Adicionar foto</strong>
           <span>Tire na hora ou escolha da galeria</span>
-          <input
-            ref={picker}
-            type="file"
-            accept="image/*,android/allowCamera"
-            onChange={(e) => {
-              void pickPhoto(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
+        </button>
       )}
       <div className="chips">
         {activities.map((a) => (
@@ -125,12 +124,33 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
       <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Legenda (opcional)" aria-label="Legenda" maxLength={200} />
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy} onClick={publish}>{busy ? 'Publicando…' : 'Publicar'}</button>
-      {editing && (
+      {step === 'source' && (
+        <div className="ask" role="dialog" aria-modal="true" aria-labelledby="foto-titulo" onClick={(e) => e.target === e.currentTarget && closeStep()}>
+          <div className="sheet">
+            <h1 id="foto-titulo">Adicionar foto</h1>
+            <button className="primary" onClick={() => setStep('camera')}>Tirar foto</button>
+            <label className="file">
+              Escolher da galeria
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  void pickPhoto(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <button className="link" onClick={closeStep}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {step === 'camera' && <Camera onPhoto={(source) => { setStep({ source }); setError(''); }} onClose={closeStep} />}
+      {step && typeof step === 'object' && (
         <Cropper
-          source={editing.source}
-          initial={editing.crop}
-          onUse={(crop) => cropPhoto(editing.source, crop)}
-          onClose={() => setEditing(null)}
+          source={step.source}
+          initial={step.crop}
+          onUse={(crop) => cropPhoto(step.source, crop)}
+          onClose={closeStep}
         />
       )}
     </>

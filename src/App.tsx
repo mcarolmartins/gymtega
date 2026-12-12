@@ -45,9 +45,9 @@ const saved = (() => {
     return null;
   }
 })();
-// a gaveta de comentários e o ajuste da foto não sobrevivem ao recarregar: tira a marca deles do passo atual
-if (history.state?.comments || history.state?.crop) {
-  const { comments: _, crop: __, ...rest } = history.state;
+// a gaveta de comentários e as telas da foto não sobrevivem ao recarregar: tira a marca deles do passo atual
+if (history.state?.comments || history.state?.photo) {
+  const { comments: _, photo: __, ...rest } = history.state;
   history.replaceState(Object.keys(rest).length ? rest : null, '');
 }
 const startPerson: string | null = launch ? null : history.state?.person ?? null;

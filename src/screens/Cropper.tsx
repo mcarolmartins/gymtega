@@ -31,25 +31,6 @@ export function Cropper({ source, initial, onUse, onClose }: Props) {
     canvas.getContext('2d')!.drawImage(source, 0, 0, canvas.width, canvas.height);
   }, [source]);
 
-  // o editor ocupa um passo do histórico: o voltar do celular cancela o ajuste, não fecha o app
-  const close = () => (history.state?.crop ? history.back() : onClose());
-  const closed = useRef(onClose);
-  closed.current = onClose;
-  useEffect(() => {
-    if (!history.state?.crop) history.pushState({ ...history.state, crop: true }, '');
-    const onPop = () => !history.state?.crop && closed.current();
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    const before = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('popstate', onPop);
-    window.addEventListener('keydown', esc);
-    return () => {
-      document.body.style.overflow = before;
-      window.removeEventListener('popstate', onPop);
-      window.removeEventListener('keydown', esc);
-    };
-  }, []);
-
   /** Ponto da tela em frações do quadro. */
   const inFrame = (x: number, y: number) => {
     const box = frame.current!.getBoundingClientRect();
@@ -103,7 +84,7 @@ export function Cropper({ source, initial, onUse, onClose }: Props) {
     setError('');
     try {
       await onUse(crop);
-      close();
+      onClose();
     } catch {
       setError('Não consegui recortar essa foto. Tente outra.');
       setBusy(false);
@@ -145,7 +126,7 @@ export function Cropper({ source, initial, onUse, onClose }: Props) {
         </label>
         {error && <p className="error">{error}</p>}
         <div className="row">
-          <button disabled={busy} onClick={close}>Cancelar</button>
+          <button disabled={busy} onClick={onClose}>Cancelar</button>
           <button className="primary" disabled={busy} onClick={use}>{busy ? 'Recortando…' : 'Usar foto'}</button>
         </div>
       </footer>
