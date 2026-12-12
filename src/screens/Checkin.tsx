@@ -16,6 +16,28 @@ const activities = ['Musculação', 'Corrida', 'Trilha', 'Escalada', 'Outro'];
 /** O que está aberto por cima do check-in: o menu, a câmera ou o ajuste da foto. */
 type Step = 'source' | 'camera' | { source: ImageBitmap; crop?: Crop };
 
+// No Android, o Chrome abre o seletor de fotos do sistema quando só se pede imagem. Pedindo imagem junto com
+// outro tipo ele mostra um menu, mas sempre com a câmera do celular, que pode derrubar o app por falta de memória.
+// Pedindo um tipo genérico ele abre os Arquivos, sem câmera, e de lá dá para ir à Galeria e a outros apps.
+// O que não for imagem cai no erro de pickPhoto. No iPhone "image/*" já oferece fotos e arquivos.
+const android = /Android/i.test(navigator.userAgent);
+
+function PhotoFile({ label, accept, onPick }: { label: string; accept: string; onPick: (file: File | undefined) => void }) {
+  return (
+    <label className="file">
+      {label}
+      <input
+        type="file"
+        accept={accept}
+        onChange={(e) => {
+          onPick(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
+}
+
 export function Checkin({ data, season, onDone }: { data: Data; season: Season; onDone: (point: boolean) => void }) {
   // a original fica guardada para poder ajustar de novo
   const [photo, setPhoto] = useState<{ blob: Blob; url: string; source: ImageBitmap; crop: Crop } | null>(null);
@@ -129,20 +151,8 @@ export function Checkin({ data, season, onDone }: { data: Data; season: Season; 
           <div className="sheet">
             <h1 id="foto-titulo">Adicionar foto</h1>
             <button className="primary" onClick={() => setStep('camera')}>Tirar foto</button>
-            <label className="file">
-              Escolher da galeria
-              {/* "android/allowCamera" não é um tipo real: só com "image/*" o Chrome do Android 14+ abre
-                  direto o seletor de fotos, sem deixar escolher o app (galeria, arquivos).
-                  Arquivo que não for imagem cai no erro de pickPhoto. */}
-              <input
-                type="file"
-                accept="image/*,android/allowCamera"
-                onChange={(e) => {
-                  void pickPhoto(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
-            </label>
+            <PhotoFile label={android ? 'Fotos do celular' : 'Escolher da galeria'} accept="image/*" onPick={pickPhoto} />
+            {android && <PhotoFile label="Galeria ou arquivos" accept="application/octet-stream" onPick={pickPhoto} />}
             <button className="link" onClick={closeStep}>Cancelar</button>
           </div>
         </div>
