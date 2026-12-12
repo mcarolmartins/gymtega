@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as React
 import { backend } from '../backend/index.ts';
 import type { Checkin, Comment, Data } from '../types.ts';
 import { Icon } from '../icons.tsx';
+import { toWholeJpeg } from '../image.ts';
 import { Avatar, message } from '../ui.tsx';
 
 type Props = {
@@ -25,6 +26,9 @@ const ago = (iso: string) => {
 export function Comments({ data, post, onClose, onCount }: Props) {
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [text, setText] = useState('');
+  const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [urls, setUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const list = useRef<HTMLOListElement>(null);
@@ -38,6 +42,32 @@ export function Comments({ data, post, onClose, onCount }: Props) {
       (e) => setError(message(e)),
     );
   }, [post.id]);
+
+  const missing = (comments ?? []).flatMap((c) => (c.imagePath && !urls[c.imagePath] ? [c.imagePath] : []));
+  const missingKey = missing.join();
+  useEffect(() => {
+    if (!missing.length) return;
+    backend.photoUrls(missing).then(
+      (found) => setUrls((u) => ({ ...u, ...found })),
+      (e) => setError(message(e)),
+    );
+  }, [missingKey]);
+
+  useEffect(() => () => { if (image) URL.revokeObjectURL(image.url); }, [image]);
+
+  async function attach(file: File | undefined) {
+    if (!file) return;
+    setPreparing(true);
+    setError('');
+    try {
+      const blob = await toWholeJpeg(file);
+      setImage({ blob, url: URL.createObjectURL(blob) });
+    } catch {
+      setError('Não consegui abrir essa imagem. Tente outra.');
+    } finally {
+      setPreparing(false);
+    }
+  }
 
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -111,18 +141,23 @@ export function Comments({ data, post, onClose, onCount }: Props) {
 
   const scrollToEnd = () => requestAnimationFrame(() => list.current?.lastElementChild?.scrollIntoView({ block: 'end' }));
 
+  // a imagem só tem altura depois de carregar: rola de novo para a recém-enviada aparecer inteira
+  const justSent = useRef<number | null>(null);
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const body = text.trim();
-    if (!body || busy) return;
+    if ((!body && !image) || busy || preparing) return;
     setBusy(true);
     setError('');
     try {
-      const created = await backend.addComment(post.id, body);
+      const created = await backend.addComment(post.id, body, image?.blob);
+      justSent.current = created.id;
       const next = [...(comments ?? []), created];
       setComments(next);
       onCount(post.id, next.length);
       setText('');
+      setImage(null);
       scrollToEnd();
     } catch (e) {
       setError(message(e));
@@ -175,7 +210,22 @@ export function Comments({ data, post, onClose, onCount }: Props) {
                   <p>
                     <strong>{author?.name ?? 'Participante'}</strong> <span className="muted">{ago(c.createdAt)}</span>
                   </p>
-                  <p className="body">{c.body}</p>
+                  {c.body && <p className="body">{c.body}</p>}
+                  {c.imagePath &&
+                    (urls[c.imagePath] ? (
+                      <img
+                        className="attached"
+                        src={urls[c.imagePath]}
+                        alt={`Imagem enviada por ${author?.name ?? 'participante'}`}
+                        onLoad={() => {
+                          if (justSent.current !== c.id) return;
+                          justSent.current = null;
+                          scrollToEnd();
+                        }}
+                      />
+                    ) : (
+                      <div className="attached skeleton" />
+                    ))}
                 </div>
                 {c.userId === data.meId && (
                   <button className="trash" onClick={() => remove(c)} aria-label="Apagar comentário">
@@ -187,6 +237,16 @@ export function Comments({ data, post, onClose, onCount }: Props) {
           })}
         </ol>
         {error && <p className="error">{error}</p>}
+        {(image || preparing) && (
+          <div className="attachment">
+            {image && !preparing ? <img src={image.url} alt="Imagem escolhida" /> : <div className="skeleton" aria-label="Preparando a imagem" />}
+            {image && (
+              <button disabled={busy || preparing} onClick={() => setImage(null)} aria-label="Remover imagem">
+                <Icon name="close" />
+              </button>
+            )}
+          </div>
+        )}
         <form onSubmit={send}>
           {me && <Avatar member={me} />}
           <input
@@ -197,7 +257,21 @@ export function Comments({ data, post, onClose, onCount }: Props) {
             enterKeyHint="send"
             aria-label="Seu comentário"
           />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Enviar comentário">
+          <label className="attach">
+            <Icon name="image" />
+            {/* image/* puro: no Android abre direto o seletor de fotos */}
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Anexar imagem"
+              disabled={busy || preparing}
+              onChange={(e) => {
+                void attach(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          <button type="submit" disabled={busy || preparing || (!text.trim() && !image)} aria-label="Enviar comentário">
             <Icon name="send" />
           </button>
         </form>

@@ -170,12 +170,14 @@ export function demoBackend(): Backend {
     async comments(checkinId) {
       return (read().comments ?? []).filter((m) => m.checkinId === checkinId);
     },
-    async addComment(checkinId, body) {
+    async addComment(checkinId, body, image) {
+      const url = image ? await toDataUrl(image) : null;
       const s = read();
       const comments = s.comments ?? [];
-      const comment = {
-        id: Math.max(0, ...comments.map((m) => m.id)) + 1, checkinId, userId: s.meId!, body, createdAt: new Date().toISOString(),
-      };
+      const id = Math.max(0, ...comments.map((m) => m.id)) + 1;
+      const imagePath = url ? `c${id}` : null;
+      if (imagePath && url) s.photos[imagePath] = url;
+      const comment = { id, checkinId, userId: s.meId!, body, imagePath, createdAt: new Date().toISOString() };
       s.comments = [...comments, comment];
       write(s);
       return comment;

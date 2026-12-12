@@ -19,6 +19,13 @@ const serviceKey = () =>
 // comentário longo vira "começo…" na notificação
 const short = (text: string) => (text.length > 120 ? `${text.slice(0, 119).trimEnd()}…` : text);
 
+// o que aparece no aviso: o texto, com 📷 se veio imagem junto; só imagem vira "Enviou uma imagem"
+const commentText = (body: string, hasImage: boolean) => {
+  const text = body.trim();
+  if (!text) return '📷 Enviou uma imagem';
+  return `${hasImage ? '📷 ' : ''}“${short(text)}”`;
+};
+
 const recent = () => new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
 type Message = { title: string; body: string; checkinId: number; comments?: true };
@@ -79,7 +86,7 @@ async function comment(db: SupabaseClient, me: string, commentId: number): Promi
     .eq('user_id', me)
     .is('notified_at', null)
     .gte('created_at', recent())
-    .select('checkin_id, body')
+    .select('checkin_id, body, image_path')
     .maybeSingle();
   if (error) throw error;
   if (!made) return null;
@@ -89,7 +96,7 @@ async function comment(db: SupabaseClient, me: string, commentId: number): Promi
     to: { only: checkin.user_id },
     message: {
       title: `💬 ${await nameOf(db, me)} comentou no seu check-in`,
-      body: `“${short(made.body.trim())}”`,
+      body: commentText(made.body, !!made.image_path),
       checkinId: checkin.id,
       comments: true, // o app abre a conversa do post
     },

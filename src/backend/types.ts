@@ -29,7 +29,8 @@ export type Backend = {
   deleteCheckin(checkinId: number): Promise<void>;
   /** Comentários de um post, do mais antigo para o mais novo. */
   comments(checkinId: number): Promise<Comment[]>;
-  addComment(checkinId: number, body: string): Promise<Comment>;
+  /** Com imagem, o texto pode ser vazio. */
+  addComment(checkinId: number, body: string, image?: Blob): Promise<Comment>;
   /** Apaga um comentário da própria pessoa. */
   deleteComment(commentId: number): Promise<void>;
   closeSeason(): Promise<void>;

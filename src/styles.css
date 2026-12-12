@@ -249,6 +249,16 @@ article .row button.talk .icon { width: 20px; height: 20px; }
 }
 .sheet.comments form input { flex: 1; border-radius: 999px; padding: 10px 16px; min-height: 40px; }
 .sheet.comments form button { background: none; color: var(--highlight); padding: 6px; min-height: 0; display: inline-flex; }
+.sheet.comments form .attach { position: relative; color: var(--muted); padding: 6px; display: inline-flex; cursor: pointer; }
+.sheet.comments form .attach input { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.sheet.comments form .attach:focus-within { outline: 2px solid var(--highlight); border-radius: 999px; }
+/* a imagem inteira, na proporção dela */
+.sheet.comments img.attached { display: block; max-width: 100%; height: auto; border-radius: 12px; margin-top: 6px; }
+.sheet.comments div.attached { height: 180px; border-radius: 12px; margin-top: 6px; }
+.sheet.comments .attachment { display: flex; align-items: flex-start; gap: 4px; }
+.sheet.comments .attachment img { max-width: 160px; max-height: 120px; border-radius: 10px; }
+.sheet.comments .attachment .skeleton { width: 90px; height: 120px; border-radius: 10px; }
+.sheet.comments .attachment button { background: none; color: var(--muted); padding: 6px; min-height: 0; display: inline-flex; }
 .sheet.comments .avatar { background: var(--card); }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 

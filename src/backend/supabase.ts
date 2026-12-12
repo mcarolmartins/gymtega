@@ -85,7 +85,7 @@ export function supabaseBackend(url: string, key: string): Backend {
   });
 
   const toComment = (c: any): Comment => ({
-    id: c.id, checkinId: c.checkin_id, userId: c.user_id, body: c.body, createdAt: c.created_at,
+    id: c.id, checkinId: c.checkin_id, userId: c.user_id, body: c.body, imagePath: c.image_path ?? null, createdAt: c.created_at,
   });
 
   // filtros de posição no feed, que vai do mais novo (created_at, id) ao mais antigo
@@ -197,15 +197,25 @@ export function supabaseBackend(url: string, key: string): Backend {
       const rows = check(await db.from('comments').select('*').eq('checkin_id', checkinId).order('created_at').order('id')) as any[];
       return (rows ?? []).map(toComment);
     },
-    async addComment(checkinId, body) {
-      const comment = toComment(check(await db.from('comments').insert({ checkin_id: checkinId, body }).select('*').single()));
+    async addComment(checkinId, body, image) {
+      const image_path = image ? await upload(image) : null;
+      const made = await db
+        .from('comments')
+        .insert({ checkin_id: checkinId, body, ...(image_path && { image_path }) })
+        .select('*')
+        .single();
+      // sem o comentário, a imagem enviada não serve para nada
+      if (made.error && image_path) await db.storage.from('photos').remove([image_path]);
+      const comment = toComment(check(made));
       // avisa o dono do post sem segurar a tela (o servidor ignora comentário no próprio post)
       void db.functions.invoke('notify', { body: { kind: 'comentario', commentId: comment.id } });
       return comment;
     },
     async deleteComment(commentId) {
-      const deleted = check(await db.from('comments').delete().eq('id', commentId).eq('user_id', await myId()).select('id')) as any[];
+      const deleted = check(await db.from('comments').delete().eq('id', commentId).eq('user_id', await myId()).select('*')) as any[];
       if (!deleted?.length) throw new Error('Não deu para apagar esse comentário.');
+      const images = deleted.flatMap((d) => (d.image_path ? [d.image_path] : []));
+      if (images.length) await db.storage.from('photos').remove(images);
     },
     async updateProfile({ name, avatar }) {
       const changes = { ...(name && { name }), ...(avatar && { avatar_path: await upload(avatar) }) };
