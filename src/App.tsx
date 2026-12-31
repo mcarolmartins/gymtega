@@ -222,14 +222,15 @@ export function App() {
   // temporada aberta ou, se não houver, a última encerrada
   const season = data.seasons.find((s) => !s.closedAt) ?? data.seasons.at(-1);
 
+  const bannerMember = data.members.find((profile) => profile.id === data.meId);
   return (
     <>
       <main>
         {backend.demo && <p className="banner">Modo demonstração: os dados ficam só neste aparelho.</p>}
         {error && <p className="error">{error}</p>}
         <InstallBanner />
-        {tab === 'table' && !person && data.members.some((member) => member.id === data.meId) && (
-          <MotivationBanner key={data.meId} member={data.meId} />
+        {tab === 'table' && !person && bannerMember && (
+          <MotivationBanner key={bannerMember.id} member={bannerMember.id} displayName={bannerMember.name} />
         )}
         {/* a key refaz o elemento a cada aba, o que dispara a animação */}
         {person && (

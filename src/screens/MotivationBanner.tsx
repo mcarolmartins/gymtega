@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { backend } from '../backend/index.ts';
-import { captions, nextMotivation } from '../motivation.ts';
-import type { BannerHistory } from '../motivation.ts';
+import { captions, captionText, nextMotivation } from '../motivation.ts';
+import type { BannerHistory, Caption } from '../motivation.ts';
 
 const volatileHistory = new Map<string, BannerHistory>();
 const storageKey = (member: string) => `gymtega-motivation-v1:${member}`;
@@ -34,8 +34,8 @@ function remember(member: string, history: BannerHistory) {
   }
 }
 
-export function MotivationBanner({ member }: { member: string }) {
-  const [banner, setBanner] = useState<{ url: string; caption: string } | null>(null);
+export function MotivationBanner({ member, displayName }: { member: string; displayName?: string }) {
+  const [banner, setBanner] = useState<{ url: string; caption: Caption } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,7 +72,8 @@ export function MotivationBanner({ member }: { member: string }) {
       <img src={banner.url} alt="" width={1672} height={941} onError={() => setBanner(null)} />
       <figcaption>
         <p className="motivation-label">Motivação do treino</p>
-        <p>{banner.caption}</p>
+        <p>{captionText(banner.caption, displayName)}</p>
+        <p className="motivation-parody">Paródia · <cite>{banner.caption[1]}</cite></p>
       </figcaption>
     </figure>
   );

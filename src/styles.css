@@ -410,8 +410,9 @@ article .row button.talk .icon { width: 20px; height: 20px; }
   object-fit: cover; z-index: -1;
 }
 .motivation figcaption {
-  align-self: end; padding: 32px 16px 14px;
+  align-self: end; margin-block-start: clamp(4.5rem, 24vw, 6rem); padding: 32px 16px 14px;
   background: linear-gradient(transparent, #17181a 32px);
-  font-size: clamp(1rem, 4vw, 1.25rem); font-weight: 650;
+  font-size: clamp(1rem, 4vw, 1.25rem); font-weight: 650; overflow-wrap: anywhere;
 }
 .motivation-label { font-size: 0.8125rem; font-weight: 600; color: #c6f24e; }
+.motivation-parody { margin-top: 5px; font-size: 0.8125rem; font-weight: 500; }
