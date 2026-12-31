@@ -94,3 +94,25 @@ npm test
    A chave pública também fica em `src/vapid.ts`; a privada nunca vai para o GitHub.
 
 No iPhone, as notificações só funcionam com o app adicionado à tela de início.
+
+## Motivational banner
+
+For a local preview with synthetic images, leave the Supabase variables unset,
+add `VITE_GYMTEGA_BANNER_PREVIEW=1` to the ignored `.env.local` file, and run
+`npm run dev` at the default local address. Sign in to demo mode and open
+Tabela. Leave the tab and return to see a new image and caption. The preview
+is available only on the development server.
+
+In an authorized Supabase test project, apply
+`supabase/banner-motivacional.sql` after `supabase/aprovacao.sql`. The person
+responsible for the artwork should confirm the UID of each approved account
+and use administrative Storage access to upload WebP montages to the private
+`motivation-banners` bucket. Use paths such as `<UID>/<opaque-name>.webp`,
+with filenames made of letters, numbers, and hyphens. Keep the mappings and
+source files outside the repository, `public/`, and `VITE_*` variables.
+Storage limits listing and downloading to the approved account's own folder.
+If an image is unavailable, Tabela opens without the banner.
+
+Captions rotate per account in the browser each time Tabela opens. Verify
+that two approved test accounts can list and download only their own files.
+Confirm that pending accounts and anonymous sessions cannot read the bucket.

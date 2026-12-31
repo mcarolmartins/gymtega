@@ -23,6 +23,8 @@ export type Backend = {
   /** Todos os check-ins completos de um dia (AAAA-MM-DD), do mais novo para o mais antigo. */
   day(day: string): Promise<Checkin[]>;
   photoUrls(paths: string[]): Promise<Record<string, string>>;
+  motivationImages(member: string): Promise<string[]>;
+  motivationImage(member: string, image: string): Promise<Blob | null>;
   createCheckin(input: NewCheckin): Promise<void>;
   vote(checkinId: number, value: 1 | -1 | 0): Promise<void>;
   /** Apaga um check-in da própria pessoa, com os votos e a foto. */
