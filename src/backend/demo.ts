@@ -90,6 +90,17 @@ export function demoBackend(): Backend {
   return {
     demo: true,
     passwordLink: readPasswordLink(),
+    async motivationImages(member) {
+      return import.meta.env.DEV && import.meta.env.VITE_GYMTEGA_BANNER_PREVIEW === '1' &&
+        member === 'eu' && read().meId === member ? ['preview-a', 'preview-b'] : [];
+    },
+    async motivationImage(member, image) {
+      if (!import.meta.env.DEV || import.meta.env.VITE_GYMTEGA_BANNER_PREVIEW !== '1' ||
+        member !== 'eu' || read().meId !== member || !['preview-a', 'preview-b'].includes(image)) return null;
+
+      const { previewArtwork } = await import('./motivation-preview.ts');
+      return previewArtwork(image === 'preview-a');
+    },
     async sendPasswordReset() {},
     async updatePassword(password) {
       if (password.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');

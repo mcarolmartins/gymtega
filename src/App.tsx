@@ -6,6 +6,7 @@ import { Calendar, parseView, todayView, type View } from './screens/Calendar.ts
 import { Checkin } from './screens/Checkin.tsx';
 import { Celebration } from './screens/Celebration.tsx';
 import { Feed } from './screens/Feed.tsx';
+import { MotivationBanner } from './screens/MotivationBanner.tsx';
 import { InstallBanner } from './screens/InstallBanner.tsx';
 import { AskNotifications, askAgainAfterLogin } from './screens/AskNotifications.tsx';
 import { Profile, type Section } from './screens/Profile.tsx';
@@ -221,12 +222,16 @@ export function App() {
   // temporada aberta ou, se não houver, a última encerrada
   const season = data.seasons.find((s) => !s.closedAt) ?? data.seasons.at(-1);
 
+  const bannerMember = data.members.find((profile) => profile.id === data.meId);
   return (
     <>
       <main>
         {backend.demo && <p className="banner">Modo demonstração: os dados ficam só neste aparelho.</p>}
         {error && <p className="error">{error}</p>}
         <InstallBanner />
+        {tab === 'table' && !person && bannerMember && (
+          <MotivationBanner key={bannerMember.id} member={bannerMember.id} displayName={bannerMember.name} />
+        )}
         {/* a key refaz o elemento a cada aba, o que dispara a animação */}
         {person && (
           <div key={`pessoa-${person}`} className="page person-feed">

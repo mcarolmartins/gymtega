@@ -102,6 +102,20 @@ export function supabaseBackend(url: string, key: string): Backend {
   return {
     demo: false,
     passwordLink,
+    async motivationImages(member) {
+      if (member !== await myId()) return [];
+      const bucket = db.storage.from('motivation-banners');
+      const images = [];
+      for (let offset = 0; ; offset += PAGE) {
+        const page = check(await bucket.list(member, { limit: PAGE, offset, sortBy: { column: 'name', order: 'asc' } })) ?? [];
+        images.push(...page.filter((item) => item.id && /^[a-z0-9-]+\.webp$/i.test(item.name)).map((item) => item.name));
+        if (page.length < PAGE) return [...new Set(images)];
+      }
+    },
+    async motivationImage(member, image) {
+      if (member !== await myId() || !/^[a-z0-9-]+\.webp$/i.test(image)) return null;
+      return check(await db.storage.from('motivation-banners').download(`${member}/${image}`)) ?? null;
+    },
     async sendPasswordReset(email) {
       const redirectTo = window.location.origin + window.location.pathname;
       check(await db.auth.resetPasswordForEmail(email, { redirectTo }));
